@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>🎁</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #fdf6ec;
+    background: radial-gradient(ellipse at top, #1d0f2e, #0b1a33 70%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .box {
+    width: 100%; max-width: 380px; text-align: center;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 22px; padding: 32px 24px; backdrop-filter: blur(10px);
+  }
+  .gift { font-size: 64px; margin-bottom: 10px; }
+  p { opacity: .85; margin-bottom: 18px; line-height: 1.5; }
+  input {
+    width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(0,0,0,.3); color: #fff; font-size: 16px; text-align: center; outline: none;
+  }
+  input:focus { border-color: #f4c95d; }
+  button {
+    width: 100%; margin-top: 14px; padding: 14px; border: none; border-radius: 999px;
+    background: linear-gradient(135deg, #e0475b, #b8304a); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { opacity: .6; }
+  .msg { min-height: 22px; margin-top: 12px; font-size: 14px; color: #ff9aa8; }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-10px); } 40%,80% { transform: translateX(10px); } }
+</style>
+</head>
+<body>
+  <form class="box" id="box" autocomplete="off">
+    <div class="gift">🎁</div>
+    <p>Этот подарок только для тебя.<br>Введи пароль, чтобы открыть его.</p>
+    <input id="pw" type="password" placeholder="Пароль" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="go" type="submit">Открыть</button>
+    <div class="msg" id="msg"></div>
+  </form>
+<script>
+(() => {
+  const ITER = 310000;
+  const box = document.getElementById('box'), pw = document.getElementById('pw'),
+        go = document.getElementById('go'), msg = document.getElementById('msg');
+  const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? '#ff9aa8' : '#fdf6ec'; };
+
+  if (!window.crypto || !crypto.subtle) { say('Открой ссылку в обычном браузере (Safari / Chrome).', true); go.disabled = true; return; }
+
+  // Скачиваем зашифрованный файл сразу, пока вводится пароль
+  const dataP = fetch('data.bin', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
+
+  box.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!pw.value) return;
+    go.disabled = true; say('Открываю…');
+    try {
+      const buf = new Uint8Array(await dataP);
+      const salt = buf.slice(4, 20), iv = buf.slice(20, 32), ct = buf.slice(32);
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.value.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' },
+        base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      let plain;
+      try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)); }
+      catch { say('Неверный пароль 🙈', true); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); go.disabled = false; return; }
+
+      const hlen = new DataView(plain.buffer).getUint32(0);
+      const head = JSON.parse(new TextDecoder().decode(plain.subarray(4, 4 + hlen)));
+      const body = 4 + hlen;
+      let html = head.html;
+      for (const f of head.files) {
+        // #имя в конце сохраняет расширение (по нему страница отличает видео от картинки)
+        const url = URL.createObjectURL(new Blob([plain.subarray(body + f.offset, body + f.offset + f.length)], { type: f.type })) + '#' + f.name;
+        const esc = f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        html = html.replace(new RegExp(`(["'(])${esc}(["')])`, 'g'), `$1${url}$2`);
+      }
+      document.open(); document.write(html); document.close();
+    } catch (err) {
+      say('Не получилось загрузить. Проверь интернет и обнови страницу.', true); go.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
