@@ -18,7 +18,15 @@
     background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
     border-radius: 22px; padding: 32px 24px; backdrop-filter: blur(10px);
   }
-  .gift { font-size: 64px; margin-bottom: 10px; }
+  canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .box { position: relative; z-index: 1; animation: boxIn .9s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+  @keyframes boxIn { from { opacity: 0; transform: translateY(40px) scale(.9); } }
+  .gift { font-size: 72px; margin-bottom: 8px; display: inline-block; animation: wobble 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+  @keyframes wobble { 0%,60%,100% { transform: rotate(0) translateY(0); } 70% { transform: rotate(-10deg) translateY(-6px); } 80% { transform: rotate(9deg) translateY(-8px); } 90% { transform: rotate(-5deg) translateY(-3px); } }
+  .gift.open { animation: giftOpen .9s ease-in forwards; }
+  @keyframes giftOpen { 30% { transform: scale(1.3) rotate(-8deg); } 55% { transform: scale(1.2) rotate(8deg); } 100% { transform: scale(4); opacity: 0; } }
+  .box.opening { transition: opacity .6s .3s, transform .9s .2s; opacity: 0; transform: scale(1.06); }
+  h1 { font-size: 26px; margin-bottom: 8px; color: #f4c95d; }
   p { opacity: .85; margin-bottom: 18px; line-height: 1.5; }
   input {
     width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.25);
@@ -36,14 +44,30 @@
 </style>
 </head>
 <body>
+  <canvas id="snow"></canvas>
   <form class="box" id="box" autocomplete="off">
-    <div class="gift">🎁</div>
-    <p>Этот подарок только для тебя.<br>Введи пароль, чтобы открыть его.</p>
-    <input id="pw" type="password" placeholder="Пароль" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button id="go" type="submit">Открыть</button>
+    <div class="gift" id="gift">🎁</div>
+    <h1>Тук-тук! Тебе посылка&nbsp;🎄</h1>
+    <p>Её можно открыть только волшебным словом…<br>то есть паролем 🤫✨</p>
+    <input id="pw" type="password" placeholder="Волшебное слово ✨" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="go" type="submit">Открыть подарок 🎁</button>
     <div class="msg" id="msg"></div>
   </form>
 <script>
+(() => {
+  // Снежинки на фоне
+  const c = document.getElementById('snow'), x = c.getContext('2d');
+  let W, H; const fl = [];
+  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); addEventListener('resize', fit);
+  for (let i = 0; i < (W < 600 ? 60 : 110); i++) fl.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.3 + .7, s: Math.random() * .7 + .3, d: Math.random() * 6 });
+  (function tick() {
+    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of fl) { f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .4; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.29); x.fill(); }
+    if (!window.__stopSnow) requestAnimationFrame(tick);
+  })();
+})();
 (() => {
   const ITER = 310000;
   const box = document.getElementById('box'), pw = document.getElementById('pw'),
@@ -67,7 +91,7 @@
         base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
       let plain;
       try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)); }
-      catch { say('Неверный пароль 🙈', true); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); go.disabled = false; return; }
+      catch { say('Не то слово 🙈 Попробуй ещё раз', true); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); go.disabled = false; return; }
 
       const hlen = new DataView(plain.buffer).getUint32(0);
       const head = JSON.parse(new TextDecoder().decode(plain.subarray(4, 4 + hlen)));
@@ -79,6 +103,10 @@
         const esc = f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         html = html.replace(new RegExp(`(["'(])${esc}(["')])`, 'g'), `$1${url}$2`);
       }
+      say('');
+      document.getElementById('gift').classList.add('open'); box.classList.add('opening');
+      await new Promise(r => setTimeout(r, 900));
+      window.__stopSnow = true;
       document.open(); document.write(html); document.close();
     } catch (err) {
       say('Не получилось загрузить. Проверь интернет и обнови страницу.', true); go.disabled = false;
