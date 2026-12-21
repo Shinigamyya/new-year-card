@@ -47,9 +47,9 @@
   <canvas id="snow"></canvas>
   <form class="box" id="box" autocomplete="off">
     <div class="gift" id="gift">🎁</div>
-    <h1>Тук-тук! Тебе посылка&nbsp;🎄</h1>
-    <p>Её можно открыть только волшебным словом…<br>то есть паролем 🤫✨</p>
-    <input id="pw" type="password" placeholder="Волшебное слово ✨" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <h1>Для самой особенной&nbsp;💫</h1>
+    <p>Здесь спрятано кое-что тёплое, и увидеть это можешь только ты.<br>Просто введи секретный пароль&nbsp;🤍</p>
+    <input id="pw" type="password" placeholder="Пароль ✨" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button id="go" type="submit">Открыть подарок 🎁</button>
     <div class="msg" id="msg"></div>
   </form>
@@ -91,7 +91,7 @@
         base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
       let plain;
       try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)); }
-      catch { say('Не то слово 🙈 Попробуй ещё раз', true); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); go.disabled = false; return; }
+      catch { say('Чуть-чуть не то 🙈 Попробуй ещё раз', true); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); go.disabled = false; return; }
 
       const hlen = new DataView(plain.buffer).getUint32(0);
       const head = JSON.parse(new TextDecoder().decode(plain.subarray(4, 4 + hlen)));
