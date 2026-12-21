@@ -103,7 +103,7 @@
         const esc = f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         html = html.replace(new RegExp(`(["'(])${esc}(["')])`, 'g'), `$1${url}$2`);
       }
-      say('');
+      say(''); pw.blur(); // прячем клавиатуру телефона
       document.getElementById('gift').classList.add('open'); box.classList.add('opening');
       await new Promise(r => setTimeout(r, 900));
       window.__stopSnow = true;
