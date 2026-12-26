@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
 <title>🎁</title>
 <style>
+  :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
@@ -61,10 +63,13 @@
   const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); };
   fit(); addEventListener('resize', fit);
   for (let i = 0; i < (W < 600 ? 60 : 110); i++) fl.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.3 + .7, s: Math.random() * .7 + .3, d: Math.random() * 6 });
+  const im = document.createElement('canvas'); im.width = im.height = 96; // снежинка
+  { const g = im.getContext('2d'); g.translate(48, 48); g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 4;
+    for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -40); for (const [k, l] of [[16, 10], [26, 12], [35, 7]]) { g.moveTo(-l, -k - l * .75); g.lineTo(0, -k); g.lineTo(l, -k - l * .75); } g.stroke(); g.beginPath(); g.arc(0, -40, 4, 0, 6.29); g.fill(); } }
   (function tick() {
     x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)';
     for (const f of fl) { f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .4; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
-      x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.29); x.fill(); }
+      const z = f.r * 6 + 4; x.save(); x.globalAlpha = .35 + f.r * .18; x.translate(f.x, f.y); x.rotate(f.d * .6); x.drawImage(im, -z / 2, -z / 2, z, z); x.restore(); }
     if (!window.__stopSnow) requestAnimationFrame(tick);
   })();
 })();
